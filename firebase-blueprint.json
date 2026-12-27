@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Cuenta privada con PII aislada (email) y últimos iconos usados en Historias.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "activeStoryName": { "type": "string", "maxLength": 60 },
+        "activeStoryIcon": { "type": "string", "maxLength": 600 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "theme", "createdAt", "updatedAt"]
+    },
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Perfil público (estilo Cyworld + Facebook) sin PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "handle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "avatarURL": { "type": "string", "maxLength": 600 },
+        "coverURL": { "type": "string", "maxLength": 600 },
+        "bio": { "type": "string", "maxLength": 600 },
+        "quote": { "type": "string", "maxLength": 160 },
+        "pronouns": { "type": "string", "maxLength": 40 },
+        "partnerLabel": { "type": "string", "maxLength": 80 },
+        "mood": { "type": "string", "maxLength": 60 },
+        "moodSong": { "type": "string", "maxLength": 120 },
+        "anniversaryDate": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 80 },
+        "featuredPhotos": { "type": "array" },
+        "avatarFrame": { "type": "string", "enum": ["pearl", "pink", "clean"] },
+        "customLinks": { "type": "array" },
+        "pinnedPlaylistId": { "type": "string", "maxLength": 128 },
+        "pinnedSpotifyUrl": { "type": "string", "maxLength": 600 },
+        "pinnedSpotifyLabel": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "visibility", "displayName", "handle", "bio", "quote", "mood", "featuredPhotos", "avatarFrame", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMeta": {
+      "title": "WorkspaceMeta",
+      "description": "Configuración compartida de la página de inicio (lema, foto destacada y vinilo activo).",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "headline": { "type": "string", "maxLength": 140 },
+        "featuredImageURL": { "type": "string", "maxLength": 600 },
+        "featuredCaption": { "type": "string", "maxLength": 160 },
+        "activePlaylistId": { "type": "string", "maxLength": 128 },
+        "activeTrackTitle": { "type": "string", "maxLength": 140 },
+        "activeTrackArtist": { "type": "string", "maxLength": 100 },
+        "activeTrackUrl": { "type": "string", "maxLength": 600 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "headline", "featuredCaption", "activeTrackTitle", "activeTrackArtist", "updatedBy", "updatedAt"]
+    },
+    "FeedPost": {
+      "title": "FeedPost",
+      "description": "Publicación social tipo Twitter/Facebook con soporte de texto extenso e hilos.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorHandle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "authorAvatar": { "type": "string", "maxLength": 600 },
+        "body": { "type": "string", "maxLength": 100000 },
+        "images": { "type": "array" },
+        "layout": { "type": "string", "enum": ["single", "row2", "grid3", "grid4"] },
+        "threadParentId": { "type": "string", "maxLength": 128 },
+        "pinned": { "type": "boolean" },
+        "likes": { "type": "array" },
+        "savedBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "authorId", "authorName", "authorHandle", "body", "images", "layout", "pinned", "likes", "createdAt", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Artículo de blog editorial estilo libro abierto.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "kicker": { "type": "string", "maxLength": 40 },
+        "coverImageURL": { "type": "string", "maxLength": 600 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 100000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "authorId", "authorName", "title", "kicker", "body", "createdAt", "updatedAt"]
+    },
+    "PhotoPost": {
+      "title": "PhotoPost",
+      "description": "Publicación fotográfica con plantillas o collage libre tipo scrapbook.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "caption": { "type": "string", "maxLength": 2000 },
+        "mode": { "type": "string", "enum": ["template", "collage"] },
+        "template": { "type": "string", "enum": ["1", "2", "1+2", "2x2"] },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "authorId", "authorName", "title", "caption", "mode", "template", "items", "createdAt", "updatedAt"]
+    },
+    "JournalPage": {
+      "title": "JournalPage",
+      "description": "Página de diario/scrapbook libre con bloques movibles.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "paperTone": { "type": "string", "enum": ["lined", "dots", "grid", "cream"] },
+        "blocks": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "authorId", "authorName", "title", "dateLabel", "paperTone", "blocks", "createdAt", "updatedAt"]
+    },
+    "SharedList": {
+      "title": "SharedList",
+      "description": "Lista compartida o personal de cualquier categoría.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 40 },
+        "accent": { "type": "string", "enum": ["pink", "lavender", "blue", "mint", "peach"] },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "authorId", "authorName", "title", "category", "accent", "items", "createdAt", "updatedAt"]
+    },
+    "PlannerEvent": {
+      "title": "PlannerEvent",
+      "description": "Evento, cita o aniversario del calendario compartido.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "time": { "type": "string", "maxLength": 10 },
+        "kind": { "type": "string", "enum": ["cita", "aniversario", "tarea", "plan"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "done": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "authorId", "title", "dateKey", "time", "kind", "notes", "done", "createdAt", "updatedAt"]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "Playlist personalizada o enlace externo de Spotify / YouTube.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "coverURL": { "type": "string", "maxLength": 600 },
+        "provider": { "type": "string", "enum": ["custom", "spotify", "youtube"] },
+        "externalUrl": { "type": "string", "maxLength": 600 },
+        "tracks": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "authorId", "authorName", "title", "description", "provider", "tracks", "createdAt", "updatedAt"]
+    },
+    "StoryBook": {
+      "title": "StoryBook",
+      "description": "Libro o cuaderno de historia colaborativa entre dos participantes.",
+      "type": "object",
+      "properties": {
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "synopsis": { "type": "string", "maxLength": 1000 },
+        "coverURL": { "type": "string", "maxLength": 600 },
+        "coverStyle": { "type": "string", "enum": ["photo", "polaroid_pink", "polaroid_blue", "polaroid_cream", "pastel_minimal"] },
+        "spineColor": { "type": "string", "maxLength": 20 },
+        "genre": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["en_curso", "completado"] },
+        "ownerBannerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "ownerBannerIconURL": { "type": "string", "maxLength": 600 },
+        "partnerBannerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "partnerBannerIconURL": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["visibility", "ownerId", "title", "synopsis", "coverStyle", "spineColor", "genre", "status", "ownerBannerName", "partnerBannerName", "createdAt", "updatedAt"]
+    },
+    "StoryEntry": {
+      "title": "StoryEntry",
+      "description": "Entrada/página de una historia con instantánea fija del banner e icono del remitente.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "speakerSlot": { "type": "string", "enum": ["owner", "partner"] },
+        "bannerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "bannerIconURL": { "type": "string", "maxLength": 600 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "highlightQuote": { "type": "string", "maxLength": 400 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 100000 },
+        "orderIndex": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "postedByUid", "speakerSlot", "bannerName", "accentColor", "content", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comentario en tiempo real para posts de Feed, Blog, Fotos o Playlists.",
+      "type": "object",
+      "properties": {
+        "parentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorAvatar": { "type": "string", "maxLength": 600 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentId", "authorId", "authorName", "body", "createdAt"]
+    },
+    "TextSuggestion": {
+      "title": "TextSuggestion",
+      "description": "Sugerencia colaborativa de edición o añadido para Blog o Historias, pendiente de aprobación del autor.",
+      "type": "object",
+      "properties": {
+        "parentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parentAuthorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorAvatar": { "type": "string", "maxLength": 600 },
+        "mode": { "type": "string", "enum": ["replace", "append"] },
+        "suggestedText": { "type": "string", "minLength": 1, "maxLength": 100000 },
+        "note": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pendiente", "aprobada", "rechazada"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentId", "parentAuthorId", "authorId", "authorName", "mode", "suggestedText", "status", "createdAt", "updatedAt"]
+    },
+    "MentionNotification": {
+      "title": "MentionNotification",
+      "description": "Notificación en tiempo real cuando un usuario es mencionado con @usuario en cualquier sección.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderHandle": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "senderAvatar": { "type": "string", "maxLength": 600 },
+        "section": { "type": "string", "enum": ["feed", "blog", "fotos", "notas", "listas", "planner", "playlist", "historias", "perfil"] },
+        "sourceLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "senderUid", "senderName", "senderHandle", "section", "sourceLabel", "excerpt", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserPrivate" }, "description": "Cuenta privada con PII aislada." },
+    "/profiles/{userId}": { "schema": { "$ref": "#/entities/UserPublicProfile" }, "description": "Perfil público visible para usuarios autenticados." },
+    "/workspaceMeta/{docId}": { "schema": { "$ref": "#/entities/WorkspaceMeta" }, "description": "Configuración compartida del Inicio." },
+    "/feedPosts/{postId}": { "schema": { "$ref": "#/entities/FeedPost" }, "description": "Publicaciones e hilos del Feed social." },
+    "/feedPosts/{postId}/comments/{commentId}": { "schema": { "$ref": "#/entities/PostComment" }, "description": "Comentarios del Feed." },
+    "/blogPosts/{postId}": { "schema": { "$ref": "#/entities/BlogPost" }, "description": "Entradas de blog estilo libro abierto." },
+    "/blogPosts/{postId}/comments/{commentId}": { "schema": { "$ref": "#/entities/PostComment" }, "description": "Comentarios del Blog." },
+    "/blogPosts/{postId}/suggestions/{suggestionId}": { "schema": { "$ref": "#/entities/TextSuggestion" }, "description": "Sugerencias de edición para entradas del Blog." },
+    "/photoPosts/{postId}": { "schema": { "$ref": "#/entities/PhotoPost" }, "description": "Posts de fotos y collages scrapbook." },
+    "/photoPosts/{postId}/comments/{commentId}": { "schema": { "$ref": "#/entities/PostComment" }, "description": "Comentarios en Fotos." },
+    "/journalPages/{pageId}": { "schema": { "$ref": "#/entities/JournalPage" }, "description": "Páginas de notas journal/scrapbook." },
+    "/lists/{listId}": { "schema": { "$ref": "#/entities/SharedList" }, "description": "Listas compartidas." },
+    "/plannerEvents/{eventId}": { "schema": { "$ref": "#/entities/PlannerEvent" }, "description": "Eventos del calendario/planner." },
+    "/playlists/{playlistId}": { "schema": { "$ref": "#/entities/Playlist" }, "description": "Playlists propias y enlaces externos." },
+    "/playlists/{playlistId}/comments/{commentId}": { "schema": { "$ref": "#/entities/PostComment" }, "description": "Comentarios en Playlists." },
+    "/storyBooks/{bookId}": { "schema": { "$ref": "#/entities/StoryBook" }, "description": "Libros de historias colaborativas." },
+    "/storyBooks/{bookId}/entries/{entryId}": { "schema": { "$ref": "#/entities/StoryEntry" }, "description": "Entradas tipo chat dentro de un libro." },
+    "/storyBooks/{bookId}/entries/{entryId}/suggestions/{suggestionId}": { "schema": { "$ref": "#/entities/TextSuggestion" }, "description": "Sugerencias de edición para páginas de historias." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/MentionNotification" }, "description": "Notificaciones de menciones @usuario." }
+  }
+}

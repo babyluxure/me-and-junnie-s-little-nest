@@ -1,0 +1,744 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      // Allow any authenticated Firebase user (including non-Gmail Google accounts
+      // where email_verified may be absent/false) while keeping PII isolated per owner.
+      return isSignedIn();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints (verbatim bounds from firebase-blueprint.json) ---
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'activeStoryName', 'activeStoryIcon', 'theme', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && isOptStr(data, 'activeStoryName', 60)
+        && isOptStr(data, 'activeStoryIcon', 600)
+        && data.theme in ['light', 'dark']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'visibility', 'displayName', 'handle', 'bio', 'quote', 'mood', 'featuredPhotos', 'avatarFrame', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'visibility', 'displayName', 'handle', 'avatarURL', 'coverURL', 'bio', 'quote', 'pronouns', 'partnerLabel', 'mood', 'moodSong', 'anniversaryDate', 'location', 'featuredPhotos', 'avatarFrame', 'customLinks', 'pinnedPlaylistId', 'pinnedSpotifyUrl', 'pinnedSpotifyLabel', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.visibility == 'workspace'
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 40
+        && isOptStr(data, 'avatarURL', 600)
+        && isOptStr(data, 'coverURL', 600)
+        && data.bio is string && data.bio.size() <= 600
+        && data.quote is string && data.quote.size() <= 160
+        && isOptStr(data, 'pronouns', 40)
+        && isOptStr(data, 'partnerLabel', 80)
+        && data.mood is string && data.mood.size() <= 60
+        && isOptStr(data, 'moodSong', 120)
+        && isOptStr(data, 'anniversaryDate', 40)
+        && isOptStr(data, 'location', 80)
+        && data.featuredPhotos is list && data.featuredPhotos.size() <= 6
+        && (data.featuredPhotos.size() == 0 || (data.featuredPhotos[0] is string && data.featuredPhotos[0].size() <= 600))
+        && data.avatarFrame in ['pearl', 'pink', 'clean']
+        && (!('customLinks' in data) || (data.customLinks is list && data.customLinks.size() <= 8 && (data.customLinks.size() == 0 || data.customLinks[0] is map)))
+        && isOptStr(data, 'pinnedPlaylistId', 128)
+        && isOptStr(data, 'pinnedSpotifyUrl', 600)
+        && isOptStr(data, 'pinnedSpotifyLabel', 100)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceMeta(data) {
+      return data.keys().hasAll(['visibility', 'headline', 'featuredCaption', 'activeTrackTitle', 'activeTrackArtist', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'headline', 'featuredImageURL', 'featuredCaption', 'activePlaylistId', 'activeTrackTitle', 'activeTrackArtist', 'activeTrackUrl', 'updatedBy', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.headline is string && data.headline.size() <= 140
+        && isOptStr(data, 'featuredImageURL', 600)
+        && data.featuredCaption is string && data.featuredCaption.size() <= 160
+        && isOptStr(data, 'activePlaylistId', 128)
+        && data.activeTrackTitle is string && data.activeTrackTitle.size() <= 140
+        && data.activeTrackArtist is string && data.activeTrackArtist.size() <= 100
+        && isOptStr(data, 'activeTrackUrl', 600)
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeedPost(data) {
+      return data.keys().hasAll(['visibility', 'authorId', 'authorName', 'authorHandle', 'body', 'images', 'layout', 'pinned', 'likes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'authorId', 'authorName', 'authorHandle', 'authorAvatar', 'body', 'images', 'layout', 'threadParentId', 'pinned', 'likes', 'savedBy', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.authorHandle is string && data.authorHandle.size() >= 1 && data.authorHandle.size() <= 40
+        && isOptStr(data, 'authorAvatar', 600)
+        && data.body is string && data.body.size() <= 100000
+        && data.images is list && data.images.size() <= 4
+        && (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() <= 600))
+        && data.layout in ['single', 'row2', 'grid3', 'grid4']
+        && isOptStr(data, 'threadParentId', 128)
+        && data.pinned is bool
+        && data.likes is list && data.likes.size() <= 50
+        && (data.likes.size() == 0 || (data.likes[0] is string && data.likes[0].size() <= 128))
+        && (!('savedBy' in data) || (data.savedBy is list && data.savedBy.size() <= 50 && (data.savedBy.size() == 0 || (data.savedBy[0] is string && data.savedBy[0].size() <= 128))))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll(['visibility', 'authorId', 'authorName', 'title', 'kicker', 'body', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'authorId', 'authorName', 'title', 'subtitle', 'kicker', 'coverImageURL', 'body', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isOptStr(data, 'subtitle', 240)
+        && data.kicker is string && data.kicker.size() <= 40
+        && isOptStr(data, 'coverImageURL', 600)
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhotoPost(data) {
+      return data.keys().hasAll(['visibility', 'authorId', 'authorName', 'title', 'caption', 'mode', 'template', 'items', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'authorId', 'authorName', 'title', 'caption', 'mode', 'template', 'items', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.caption is string && data.caption.size() <= 2000
+        && data.mode in ['template', 'collage']
+        && data.template in ['1', '2', '1+2', '2x2']
+        && data.items is list && data.items.size() <= 12
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalPage(data) {
+      return data.keys().hasAll(['visibility', 'authorId', 'authorName', 'title', 'dateLabel', 'paperTone', 'blocks', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'authorId', 'authorName', 'title', 'dateLabel', 'paperTone', 'blocks', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.dateLabel is string && data.dateLabel.size() <= 40
+        && data.paperTone in ['lined', 'dots', 'grid', 'cream']
+        && data.blocks is list && data.blocks.size() <= 20
+        && (data.blocks.size() == 0 || data.blocks[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedList(data) {
+      return data.keys().hasAll(['visibility', 'authorId', 'authorName', 'title', 'category', 'accent', 'items', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'authorId', 'authorName', 'title', 'category', 'accent', 'items', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() <= 40
+        && data.accent in ['pink', 'lavender', 'blue', 'mint', 'peach']
+        && data.items is list && data.items.size() <= 100
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlannerEvent(data) {
+      return data.keys().hasAll(['visibility', 'authorId', 'title', 'dateKey', 'time', 'kind', 'notes', 'done', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'authorId', 'title', 'dateKey', 'time', 'kind', 'notes', 'done', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.time is string && data.time.size() <= 10
+        && data.kind in ['cita', 'aniversario', 'tarea', 'plan']
+        && data.notes is string && data.notes.size() <= 1000
+        && data.done is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaylist(data) {
+      return data.keys().hasAll(['visibility', 'authorId', 'authorName', 'title', 'description', 'provider', 'tracks', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'authorId', 'authorName', 'title', 'description', 'coverURL', 'provider', 'externalUrl', 'tracks', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 600
+        && isOptStr(data, 'coverURL', 600)
+        && data.provider in ['custom', 'spotify', 'youtube']
+        && isOptStr(data, 'externalUrl', 600)
+        && data.tracks is list && data.tracks.size() <= 50
+        && (data.tracks.size() == 0 || data.tracks[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryBook(data) {
+      return data.keys().hasAll(['visibility', 'ownerId', 'title', 'synopsis', 'coverStyle', 'spineColor', 'genre', 'status', 'ownerBannerName', 'partnerBannerName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['visibility', 'ownerId', 'title', 'synopsis', 'coverURL', 'coverStyle', 'spineColor', 'genre', 'status', 'ownerBannerName', 'ownerBannerIconURL', 'partnerBannerName', 'partnerBannerIconURL', 'createdAt', 'updatedAt'])
+        && data.visibility == 'workspace'
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.synopsis is string && data.synopsis.size() <= 1000
+        && isOptStr(data, 'coverURL', 600)
+        && data.coverStyle in ['photo', 'polaroid_pink', 'polaroid_blue', 'polaroid_cream', 'pastel_minimal']
+        && data.spineColor is string && data.spineColor.size() <= 20
+        && data.genre is string && data.genre.size() <= 40
+        && data.status in ['en_curso', 'completado']
+        && data.ownerBannerName is string && data.ownerBannerName.size() >= 1 && data.ownerBannerName.size() <= 60
+        && isOptStr(data, 'ownerBannerIconURL', 600)
+        && data.partnerBannerName is string && data.partnerBannerName.size() >= 1 && data.partnerBannerName.size() <= 60
+        && isOptStr(data, 'partnerBannerIconURL', 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryEntry(data, bookId) {
+      return data.keys().hasAll(['bookId', 'postedByUid', 'speakerSlot', 'bannerName', 'accentColor', 'content', 'orderIndex', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['bookId', 'postedByUid', 'speakerSlot', 'bannerName', 'bannerIconURL', 'accentColor', 'highlightQuote', 'content', 'orderIndex', 'createdAt', 'updatedAt'])
+        && data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128
+        && data.bookId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.bookId == bookId
+        && data.postedByUid is string && data.postedByUid.size() >= 1 && data.postedByUid.size() <= 128
+        && data.postedByUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.speakerSlot in ['owner', 'partner']
+        && data.bannerName is string && data.bannerName.size() >= 1 && data.bannerName.size() <= 60
+        && isOptStr(data, 'bannerIconURL', 600)
+        && data.accentColor is string && data.accentColor.size() <= 20
+        && isOptStr(data, 'highlightQuote', 400)
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 100000
+        && data.orderIndex is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, parentId) {
+      return data.keys().hasAll(['parentId', 'authorId', 'authorName', 'body', 'createdAt'])
+        && data.keys().hasOnly(['parentId', 'authorId', 'authorName', 'authorAvatar', 'body', 'createdAt'])
+        && data.parentId is string && data.parentId.size() >= 1 && data.parentId.size() <= 128
+        && data.parentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.parentId == parentId
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isOptStr(data, 'authorAvatar', 600)
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSuggestion(data, parentId) {
+      return data.keys().hasAll(['parentId', 'parentAuthorId', 'authorId', 'authorName', 'mode', 'suggestedText', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['parentId', 'parentAuthorId', 'authorId', 'authorName', 'authorAvatar', 'mode', 'suggestedText', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.parentId is string && data.parentId.size() >= 1 && data.parentId.size() <= 128
+        && data.parentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.parentId == parentId
+        && data.parentAuthorId is string && data.parentAuthorId.size() >= 1 && data.parentAuthorId.size() <= 128
+        && data.parentAuthorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isOptStr(data, 'authorAvatar', 600)
+        && data.mode in ['replace', 'append']
+        && data.suggestedText is string && data.suggestedText.size() >= 1 && data.suggestedText.size() <= 100000
+        && isOptStr(data, 'note', 400)
+        && data.status in ['pendiente', 'aprobada', 'rechazada']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['recipientUid', 'senderUid', 'senderName', 'senderHandle', 'section', 'sourceLabel', 'excerpt', 'read', 'createdAt'])
+        && data.keys().hasOnly(['recipientUid', 'senderUid', 'senderName', 'senderHandle', 'senderAvatar', 'section', 'sourceLabel', 'targetId', 'excerpt', 'read', 'createdAt'])
+        && data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128
+        && data.recipientUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128
+        && data.senderUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.senderHandle is string && data.senderHandle.size() >= 1 && data.senderHandle.size() <= 40
+        && isOptStr(data, 'senderAvatar', 600)
+        && data.section in ['feed', 'blog', 'fotos', 'notas', 'listas', 'planner', 'playlist', 'historias', 'perfil']
+        && data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 60
+        && isOptStr(data, 'targetId', 128)
+        && data.excerpt is string && data.excerpt.size() >= 1 && data.excerpt.size() <= 240
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- /users/{userId} (PII strictly isolated) ---
+    match /users/{userId} {
+      allow list: if false;
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPrivate(incoming(), userId)
+        && request.auth.token.email is string && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPrivate(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['activeStoryName', 'activeStoryIcon', 'theme', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- /profiles/{userId} (Public Couple Profile, No PII) ---
+    match /profiles/{userId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(userId) && (isOwner(userId) || existing().visibility == 'workspace');
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'avatarURL', 'coverURL', 'bio', 'quote', 'pronouns', 'partnerLabel', 'mood', 'moodSong', 'anniversaryDate', 'location', 'featuredPhotos', 'avatarFrame', 'customLinks', 'pinnedPlaylistId', 'pinnedSpotifyUrl', 'pinnedSpotifyLabel', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- /workspaceMeta/{docId} (Shared Home Notebook Config) ---
+    match /workspaceMeta/{docId} {
+      allow list: if false;
+      allow get: if isVerified() && isValidId(docId) && ((docId == 'home' && resource == null) || existing().visibility == 'workspace');
+      allow create: if isVerified()
+        && isValidId(docId)
+        && isValidWorkspaceMeta(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(docId)
+        && isValidWorkspaceMeta(incoming())
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['headline', 'featuredImageURL', 'featuredCaption', 'activePlaylistId', 'activeTrackTitle', 'activeTrackArtist', 'activeTrackUrl', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- /feedPosts/{postId} ---
+    match /feedPosts/{postId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(postId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(postId)
+        && isValidFeedPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(postId)
+        && isValidFeedPost(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['body', 'images', 'layout', 'pinned', 'updatedAt']))
+          || incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['savedBy', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow list: if isVerified() && existing().parentId == postId;
+        allow get: if isVerified() && isValidId(postId) && isValidId(commentId) && existing().parentId == postId;
+        allow create: if isVerified()
+          && isValidId(postId) && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/feedPosts/$(postId)).data.visibility == 'workspace';
+        allow update: if isVerified()
+          && isValidId(postId) && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && existing().authorId == request.auth.uid
+          && incoming().authorId == existing().authorId
+          && incoming().parentId == existing().parentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['body']);
+        allow delete: if isVerified() && isValidId(postId) && isValidId(commentId) && existing().authorId == request.auth.uid;
+      }
+    }
+
+    // --- /blogPosts/{postId} ---
+    match /blogPosts/{postId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(postId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'kicker', 'coverImageURL', 'body', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow list: if isVerified() && existing().parentId == postId;
+        allow get: if isVerified() && isValidId(postId) && isValidId(commentId) && existing().parentId == postId;
+        allow create: if isVerified()
+          && isValidId(postId) && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/blogPosts/$(postId)).data.visibility == 'workspace';
+        allow update: if isVerified()
+          && isValidId(postId) && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && existing().authorId == request.auth.uid
+          && incoming().authorId == existing().authorId
+          && incoming().parentId == existing().parentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['body']);
+        allow delete: if isVerified() && isValidId(postId) && isValidId(commentId) && existing().authorId == request.auth.uid;
+      }
+
+      match /suggestions/{suggestionId} {
+        allow list: if isVerified() && existing().parentId == postId;
+        allow get: if isVerified() && isValidId(postId) && isValidId(suggestionId) && existing().parentId == postId;
+        allow create: if isVerified()
+          && isValidId(postId) && isValidId(suggestionId)
+          && isValidSuggestion(incoming(), postId)
+          && incoming().authorId == request.auth.uid
+          && incoming().status == 'pendiente'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/blogPosts/$(postId)).data.visibility == 'workspace'
+          && incoming().parentAuthorId == get(/databases/$(database)/documents/blogPosts/$(postId)).data.authorId;
+        allow update: if isVerified()
+          && isValidId(postId) && isValidId(suggestionId)
+          && isValidSuggestion(incoming(), postId)
+          && existing().status == 'pendiente'
+          && incoming().parentId == existing().parentId
+          && incoming().parentAuthorId == existing().parentAuthorId
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (existing().parentAuthorId == request.auth.uid && incoming().status in ['aprobada', 'rechazada'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            || (existing().authorId == request.auth.uid && incoming().status == 'pendiente' && incoming().diff(existing()).affectedKeys().hasOnly(['suggestedText', 'note', 'mode', 'updatedAt']))
+          );
+        allow delete: if isVerified() && isValidId(postId) && isValidId(suggestionId) && (existing().authorId == request.auth.uid || existing().parentAuthorId == request.auth.uid);
+      }
+    }
+
+    // --- /photoPosts/{postId} ---
+    match /photoPosts/{postId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(postId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(postId)
+        && isValidPhotoPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(postId)
+        && isValidPhotoPost(incoming())
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'mode', 'template', 'items', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow list: if isVerified() && existing().parentId == postId;
+        allow get: if isVerified() && isValidId(postId) && isValidId(commentId) && existing().parentId == postId;
+        allow create: if isVerified()
+          && isValidId(postId) && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/photoPosts/$(postId)).data.visibility == 'workspace';
+        allow update: if isVerified()
+          && isValidId(postId) && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && existing().authorId == request.auth.uid
+          && incoming().authorId == existing().authorId
+          && incoming().parentId == existing().parentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['body']);
+        allow delete: if isVerified() && isValidId(postId) && isValidId(commentId) && existing().authorId == request.auth.uid;
+      }
+    }
+
+    // --- /journalPages/{pageId} ---
+    match /journalPages/{pageId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(pageId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(pageId)
+        && isValidJournalPage(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(pageId)
+        && isValidJournalPage(incoming())
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateLabel', 'paperTone', 'blocks', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(pageId) && existing().authorId == request.auth.uid;
+    }
+
+    // --- /lists/{listId} (Shared collaborative checklists) ---
+    match /lists/{listId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(listId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(listId)
+        && isValidSharedList(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(listId)
+        && isValidSharedList(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'accent', 'items', 'updatedAt']))
+          || incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(listId) && existing().authorId == request.auth.uid;
+    }
+
+    // --- /plannerEvents/{eventId} ---
+    match /plannerEvents/{eventId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(eventId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(eventId)
+        && isValidPlannerEvent(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(eventId)
+        && isValidPlannerEvent(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateKey', 'time', 'kind', 'notes', 'done', 'updatedAt']))
+          || incoming().diff(existing()).affectedKeys().hasOnly(['done', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(eventId) && existing().authorId == request.auth.uid;
+    }
+
+    // --- /playlists/{playlistId} ---
+    match /playlists/{playlistId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(playlistId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(playlistId)
+        && isValidPlaylist(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(playlistId)
+        && isValidPlaylist(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'coverURL', 'provider', 'externalUrl', 'tracks', 'updatedAt']))
+          || (existing().provider == 'custom' && incoming().tracks.size() >= existing().tracks.size() && incoming().diff(existing()).affectedKeys().hasOnly(['tracks', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(playlistId) && existing().authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow list: if isVerified() && existing().parentId == playlistId;
+        allow get: if isVerified() && isValidId(playlistId) && isValidId(commentId) && existing().parentId == playlistId;
+        allow create: if isVerified()
+          && isValidId(playlistId) && isValidId(commentId)
+          && isValidComment(incoming(), playlistId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/playlists/$(playlistId)).data.visibility == 'workspace';
+        allow update: if isVerified()
+          && isValidId(playlistId) && isValidId(commentId)
+          && isValidComment(incoming(), playlistId)
+          && existing().authorId == request.auth.uid
+          && incoming().authorId == existing().authorId
+          && incoming().parentId == existing().parentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['body']);
+        allow delete: if isVerified() && isValidId(playlistId) && isValidId(commentId) && existing().authorId == request.auth.uid;
+      }
+    }
+
+    // --- /storyBooks/{bookId} & /entries/{entryId} (Chat inside a real book) ---
+    match /storyBooks/{bookId} {
+      allow list: if isVerified() && existing().visibility == 'workspace';
+      allow get: if isVerified() && isValidId(bookId) && existing().visibility == 'workspace';
+      allow create: if isVerified()
+        && isValidId(bookId)
+        && isValidStoryBook(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(bookId)
+        && isValidStoryBook(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'synopsis', 'coverURL', 'coverStyle', 'spineColor', 'genre', 'status', 'ownerBannerName', 'ownerBannerIconURL', 'partnerBannerName', 'partnerBannerIconURL', 'updatedAt']))
+          // Partners can also update default banner presets for new turns
+          || incoming().diff(existing()).affectedKeys().hasOnly(['ownerBannerName', 'ownerBannerIconURL', 'partnerBannerName', 'partnerBannerIconURL', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+
+      match /entries/{entryId} {
+        allow list: if isVerified() && existing().bookId == bookId;
+        allow get: if isVerified() && isValidId(bookId) && isValidId(entryId) && existing().bookId == bookId;
+        allow create: if isVerified()
+          && isValidId(bookId) && isValidId(entryId)
+          && isValidStoryEntry(incoming(), bookId)
+          && incoming().postedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/storyBooks/$(bookId)).data.visibility == 'workspace';
+        allow update: if isVerified()
+          && isValidId(bookId) && isValidId(entryId)
+          && isValidStoryEntry(incoming(), bookId)
+          && existing().postedByUid == request.auth.uid
+          && incoming().postedByUid == existing().postedByUid
+          && incoming().bookId == existing().bookId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['speakerSlot', 'bannerName', 'bannerIconURL', 'accentColor', 'highlightQuote', 'content', 'orderIndex', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(bookId) && isValidId(entryId) && existing().postedByUid == request.auth.uid;
+
+        match /suggestions/{suggestionId} {
+          allow list: if isVerified() && existing().parentId == entryId;
+          allow get: if isVerified() && isValidId(bookId) && isValidId(entryId) && isValidId(suggestionId) && existing().parentId == entryId;
+          allow create: if isVerified()
+            && isValidId(bookId) && isValidId(entryId) && isValidId(suggestionId)
+            && isValidSuggestion(incoming(), entryId)
+            && incoming().authorId == request.auth.uid
+            && incoming().status == 'pendiente'
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && get(/databases/$(database)/documents/storyBooks/$(bookId)).data.visibility == 'workspace'
+            && incoming().parentAuthorId == get(/databases/$(database)/documents/storyBooks/$(bookId)/entries/$(entryId)).data.postedByUid;
+          allow update: if isVerified()
+            && isValidId(bookId) && isValidId(entryId) && isValidId(suggestionId)
+            && isValidSuggestion(incoming(), entryId)
+            && existing().status == 'pendiente'
+            && incoming().parentId == existing().parentId
+            && incoming().parentAuthorId == existing().parentAuthorId
+            && incoming().authorId == existing().authorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              (existing().parentAuthorId == request.auth.uid && incoming().status in ['aprobada', 'rechazada'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+              || (existing().authorId == request.auth.uid && incoming().status == 'pendiente' && incoming().diff(existing()).affectedKeys().hasOnly(['suggestedText', 'note', 'mode', 'updatedAt']))
+            );
+          allow delete: if isVerified() && isValidId(bookId) && isValidId(entryId) && isValidId(suggestionId) && (existing().authorId == request.auth.uid || existing().parentAuthorId == request.auth.uid);
+        }
+      }
+    }
+
+    // --- /notifications/{notificationId} (Mention notifications across the workspace) ---
+    match /notifications/{notificationId} {
+      allow list: if isVerified() && existing().recipientUid == request.auth.uid;
+      allow get: if isVerified() && isValidId(notificationId) && existing().recipientUid == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time;
+      allow update: if isVerified()
+        && isValidId(notificationId)
+        && existing().recipientUid == request.auth.uid
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().senderUid == existing().senderUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        && incoming().read is bool;
+      allow delete: if isVerified()
+        && isValidId(notificationId)
+        && (existing().recipientUid == request.auth.uid || existing().senderUid == request.auth.uid);
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#FF8BB0"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#FFF7FA" stroke="#2A1F26" stroke-width="18"/>
+  <!-- Soft pastel grid hint -->
+  <path d="M128 60V452M212 60V452M296 60V452M380 60V452M60 140H452M60 224H452M60 308H452M60 392H452" stroke="#F8CEDD" stroke-width="4"/>
+  <!-- Cute pink heart -->
+  <path d="M256 382C256 382 126 296 126 206C126 158 164 124 206 124C231 124 247 137 256 153C265 137 281 124 306 124C348 124 386 158 386 206C386 296 256 382 256 382Z" fill="#FF7EA5" stroke="#2A1F26" stroke-width="18" stroke-linejoin="round"/>
+  <!-- Gloss highlight -->
+  <path d="M180 186C184 170 198 160 214 160" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+  <!-- Tiny flower accent -->
+  <circle cx="358" cy="348" r="22" fill="#FFFFFF" stroke="#2A1F26" stroke-width="10"/>
+  <circle cx="358" cy="348" r="9" fill="#FFE97F"/>
+</svg>

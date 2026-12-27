@@ -1,0 +1,349 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-serif: "Lora", "Cormorant Garamond", Georgia, serif;
+  --font-editorial: "Cormorant Garamond", "Lora", Georgia, serif;
+  --font-hand: "Caveat", cursive;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --nido-bar: #FF7EA5;
+  --nido-cover: #FF8BB0;
+  --nido-accent: #E86F9A;
+  --nido-accent-soft: #FFE7F0;
+  --nido-bg: #FFF5F8;
+  --nido-notebook-bg: #FFFDFE;
+  --nido-surface: #FFFFFF;
+  --nido-ink: #2A1F26;
+  --nido-border: #2A1F26;
+  --nido-grid-line: rgba(232, 111, 154, 0.14);
+  --nido-inner-grid: rgba(244, 178, 204, 0.28);
+  --nido-shadow: #7E78C9;
+  --nido-active-font: var(--font-sans);
+  --nido-letter-spacing: 0em;
+  --nido-word-spacing: 0em;
+  --nido-line-height: 1.5;
+}
+
+@layer base {
+  html {
+    font-family: var(--nido-active-font);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: var(--nido-letter-spacing);
+    word-spacing: var(--nido-word-spacing);
+  }
+
+  body {
+    background-color: var(--nido-bg);
+    color: var(--nido-ink);
+    font-family: var(--nido-active-font);
+    line-height: var(--nido-line-height);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Override font across the whole app when a reading/accessibility font is selected */
+html[data-nido-font-override="true"] body,
+html[data-nido-font-override="true"] body *:not(code):not(pre):not(.font-mono) {
+  font-family: var(--nido-active-font) !important;
+}
+
+/* Spacing modes for dyslexia / ADHD readability */
+html[data-nido-letter="wide"] {
+  --nido-letter-spacing: 0.035em;
+}
+html[data-nido-letter="extra"] {
+  --nido-letter-spacing: 0.07em;
+}
+html[data-nido-word="wide"] {
+  --nido-word-spacing: 0.16em;
+}
+html[data-nido-leading="relaxed"] {
+  --nido-line-height: 1.75;
+}
+html[data-nido-leading="relaxed"] p,
+html[data-nido-leading="relaxed"] li,
+html[data-nido-leading="relaxed"] textarea {
+  line-height: 1.75 !important;
+}
+html[data-nido-leading="loose"] {
+  --nido-line-height: 2;
+}
+html[data-nido-leading="loose"] p,
+html[data-nido-leading="loose"] li,
+html[data-nido-leading="loose"] textarea {
+  line-height: 2 !important;
+}
+
+/* Pastel graph-paper notebook background (dynamic color variables) */
+.bg-pastel-grid {
+  background-color: var(--nido-bg);
+  background-image:
+    linear-gradient(to right, var(--nido-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--nido-grid-line) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.bg-paper-lined {
+  background-color: var(--nido-surface);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 27px,
+    rgba(242, 220, 229, 0.55) 28px
+  );
+}
+
+.bg-paper-dots {
+  background-color: #FFFDFB;
+  background-image: radial-gradient(rgba(155, 143, 217, 0.25) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+}
+
+/* Inner notebook subtle graph paper */
+.bg-notebook-grid {
+  background-color: var(--nido-notebook-bg);
+  background-image:
+    linear-gradient(to right, var(--nido-inner-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--nido-inner-grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Dynamic theme utility classes */
+.nido-bar-bg {
+  background-color: var(--nido-bar);
+  border-color: var(--nido-border);
+}
+.nido-cover-bg {
+  background-color: var(--nido-cover);
+  border-color: var(--nido-border);
+}
+.nido-inner-border {
+  border-color: var(--nido-accent);
+}
+.nido-accent-bg {
+  background-color: var(--nido-accent);
+}
+.nido-accent-text {
+  color: var(--nido-accent);
+}
+.nido-tab-inactive {
+  background-color: var(--nido-accent-soft);
+  color: var(--nido-accent);
+  border-color: var(--nido-accent);
+}
+
+/* Cute retro Update news heading */
+.heading-cyworld {
+  color: #FFFFFF;
+  -webkit-text-stroke: 1.5px var(--nido-border);
+  text-shadow: 2px 2px 0 var(--nido-shadow);
+  paint-order: stroke fill;
+}
+
+/* Dark / soft night theme adjustments */
+html[data-nido-dark="true"] .bg-white {
+  background-color: #2A232D !important;
+  color: #F2E8EE !important;
+}
+html[data-nido-dark="true"] .bg-\[\#FFF5F8\],
+html[data-nido-dark="true"] .bg-\[\#FFF9FB\],
+html[data-nido-dark="true"] .bg-\[\#FCFBFC\],
+html[data-nido-dark="true"] .bg-\[\#FAF8FA\],
+html[data-nido-dark="true"] .bg-\[\#F7F6F8\],
+html[data-nido-dark="true"] .bg-\[\#FFF0F5\],
+html[data-nido-dark="true"] .bg-\[\#FDEBF2\],
+html[data-nido-dark="true"] .bg-\[\#FBEAF0\] {
+  background-color: #352C38 !important;
+  color: #F0E6EC !important;
+}
+html[data-nido-dark="true"] .text-\[\#2A1F26\],
+html[data-nido-dark="true"] .text-\[\#352C31\],
+html[data-nido-dark="true"] .text-\[\#3B2B34\],
+html[data-nido-dark="true"] .text-\[\#4A3842\],
+html[data-nido-dark="true"] .text-\[\#5C4752\] {
+  color: #F3E9EF !important;
+}
+html[data-nido-dark="true"] .text-\[\#6E5A65\],
+html[data-nido-dark="true"] .text-\[\#7D6472\],
+html[data-nido-dark="true"] .text-\[\#8C6A7B\],
+html[data-nido-dark="true"] .text-\[\#8A828F\],
+html[data-nido-dark="true"] .text-\[\#918891\] {
+  color: #C7B6C2 !important;
+}
+html[data-nido-dark="true"] .border-\[\#F2DCE5\],
+html[data-nido-dark="true"] .border-\[\#EFEAED\],
+html[data-nido-dark="true"] .border-\[\#E5DFE4\],
+html[data-nido-dark="true"] .border-\[\#E7DFE5\],
+html[data-nido-dark="true"] .border-\[\#E6DCE1\],
+html[data-nido-dark="true"] .border-\[\#F7E8EE\],
+html[data-nido-dark="true"] .border-\[\#EADCE2\] {
+  border-color: #4A3E4F !important;
+}
+html[data-nido-dark="true"] input,
+html[data-nido-dark="true"] textarea,
+html[data-nido-dark="true"] select {
+  background-color: #221B24 !important;
+  color: #F3E9EF !important;
+  border-color: #544559 !important;
+}
+
+/* Calm sensory mode: hides noisy grid lines and floating stickers */
+html[data-nido-calm="true"] .bg-pastel-grid,
+html[data-nido-calm="true"] .bg-notebook-grid {
+  background-image: none !important;
+}
+html[data-nido-calm="true"] .nido-sticker {
+  display: none !important;
+}
+
+/* High contrast mode */
+html[data-nido-contrast="true"] {
+  filter: contrast(1.14);
+}
+html[data-nido-contrast="true"] button,
+html[data-nido-contrast="true"] input,
+html[data-nido-contrast="true"] textarea,
+html[data-nido-contrast="true"] select {
+  border-color: #1A1418 !important;
+}
+
+/* Underline links/mentions mode */
+html[data-nido-underline="true"] .nido-mention,
+html[data-nido-underline="true"] button.hover\:underline,
+html[data-nido-underline="true"] a {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+/* Clear keyboard focus ring mode */
+html[data-nido-focus="true"] :focus-visible {
+  outline: 3px solid #2563EB !important;
+  outline-offset: 2px !important;
+}
+
+/* Reduced motion mode (user toggle OR OS preference) */
+html[data-nido-motion="reduced"] *,
+html[data-nido-motion="reduced"] *::before,
+html[data-nido-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Soft tinted anti-glare sensory overlay */
+.nido-tint-warm { background-color: rgba(255, 224, 178, 0.16); }
+.nido-tint-amber { background-color: rgba(255, 193, 94, 0.18); }
+.nido-tint-rose { background-color: rgba(255, 182, 193, 0.14); }
+.nido-tint-cool { background-color: rgba(173, 216, 230, 0.16); }
+
+@keyframes eqBounce {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eqBounce 0.9s ease-in-out infinite;
+}
+
+/* Subtle drop cap for editorial blog spreads */
+.drop-cap::first-letter {
+  font-family: var(--font-editorial);
+  float: left;
+  font-size: 3.1rem;
+  line-height: 0.85;
+  padding-right: 0.45rem;
+  padding-top: 0.1rem;
+  font-weight: 700;
+  color: var(--nido-ink);
+}
+
+/* Book spread 3D flip animation */
+.book-stage {
+  perspective: 2200px;
+}
+
+.book-leaf-forward {
+  transform-origin: left center;
+  animation: bookTurnForward 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-leaf-backward {
+  transform-origin: right center;
+  animation: bookTurnBackward 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bookTurnForward {
+  0% {
+    opacity: 0.5;
+    transform: rotateY(14deg) translateX(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes bookTurnBackward {
+  0% {
+    opacity: 0.5;
+    transform: rotateY(-14deg) translateX(-18px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl {
+  animation: spinSlow 6s linear infinite;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft pastel scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(232, 111, 154, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 111, 154, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

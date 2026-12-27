@@ -1,0 +1,6 @@
+{
+  "name": "Pulso",
+  "description": "Sitio web colaborativo con autenticación Google y base de datos en tiempo real mediante Firebase Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
